@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Open AIScroll</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <span class="logo">⇅</span>
+      <div>
+        <h1>Open AIScroll</h1>
+        <p id="platform-label" class="platform">Detecting page…</p>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section id="empty-state" class="empty">
+      <p>Open an AI chat page (ChatGPT, Claude, Gemini, Grok…) to export your conversation.</p>
+    </section>
+
+    <section id="toolbar" class="toolbar" hidden>
+      <button id="btn-scan" class="primary">Scan conversation</button>
+      <button id="btn-rescan" class="ghost" hidden>Rescan</button>
+    </section>
+
+    <section id="conversation" hidden>
+      <div class="conv-meta">
+        <input id="filename" class="filename" type="text" spellcheck="false" aria-label="File name" />
+        <div class="turns-info" id="turns-info"></div>
+      </div>
+
+      <div class="options">
+        <div class="format-row">
+          <label for="format">Format</label>
+          <select id="format">
+            <option value="markdown">Markdown (.md)</option>
+            <option value="json">JSON (.json)</option>
+            <option value="txt">Text (.txt)</option>
+            <option value="html">HTML (.html)</option>
+          </select>
+        </div>
+        <label class="check"><input type="checkbox" id="save-as" /> Ask where to save</label>
+      </div>
+
+      <ul id="turn-list" class="turn-list"></ul>
+
+      <div class="actions">
+        <button id="btn-download" class="primary" disabled>Download</button>
+        <button id="btn-zip" class="ghost" disabled>Download ZIP</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <span id="status" class="status"></span>
+    <a href="https://github.com/" target="_blank" rel="noopener">GitHub</a>
+  </footer>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

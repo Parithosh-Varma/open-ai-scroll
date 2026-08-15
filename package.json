@@ -1,0 +1,15 @@
+{
+  "name": "open-ai-scroll",
+  "version": "0.1.0",
+  "description": "Open-source browser extension to export and manage AI chat history (MV3).",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/",
+    "lint": "node scripts/check-syntax.js",
+    "check": "npm run lint && npm test"
+  },
+  "devDependencies": {
+    "jsdom": "^25.0.1"
+  }
+}

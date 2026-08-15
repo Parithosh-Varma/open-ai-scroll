@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+*.code-workspace
+
+# Build artifacts
+dist/
+build/
+*.zip
+*.crx
+
+# Env / secrets
+.env
+.env.*
+*.key
+*.pem
