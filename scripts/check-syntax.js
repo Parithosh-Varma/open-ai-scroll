@@ -12,7 +12,7 @@ const skipDirs = new Set(['node_modules', '.git', 'tests']);
 function walk(dir) {
   let out = [];
   for (const name of readdirSync(dir)) {
-    if (skipDirs.has(name)) continue;
+    if (skipDirs.has(name) || name.startsWith('.')) continue;
     const p = join(dir, name);
     const s = statSync(p);
     if (s.isDirectory()) out = out.concat(walk(p));

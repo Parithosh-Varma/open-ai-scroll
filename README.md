@@ -64,6 +64,27 @@ platform-independent.
 | Mistral Le Chat | chat.mistral.ai | `mistral` |
 | Kimi | kimi.moonshot.cn, www.kimi.com | `kimi` |
 
+## Testing
+
+```sh
+npm install
+npm run check        # syntax lint + 11 unit tests (no browser needed)
+```
+
+End-to-end smoke test (headless Chromium + a local mock ChatGPT page served
+over HTTPS with `chatgpt.com` DNS-mapped to localhost):
+
+```sh
+npm i -D puppeteer-core
+node scripts/smoke.mjs
+```
+
+`SMOKE_TEST PASSED` asserts: content-script injection, platform detection,
+scan, turn rendering, auto-filename and the download button. Requires a local
+Chromium build (default `/tmp/chromium-153/...`, override with
+`SMOKE_BROWSER=/path/to/Chromium node scripts/smoke.mjs`). Branded Google
+Chrome ignores `--load-extension` and cannot be used for this test.
+
 ## Project structure
 
 ```

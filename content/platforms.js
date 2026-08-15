@@ -16,7 +16,7 @@
  *   title()     - returns a suggested filename/title for the current page
  */
 const AIScrollPlatforms = (() => {
-  const host = () => location.host;
+  const host = () => (location.host || '').replace(/:\d+$/, '');
 
   const adapters = [
     {

@@ -15,6 +15,10 @@ build/
 *.zip
 *.crx
 
+# Local smoke-test scratch
+.chrome-smoke-profile/
+.smoke-artifacts/
+
 # Env / secrets
 .env
 .env.*

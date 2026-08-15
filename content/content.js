@@ -18,10 +18,7 @@
 
   // Let the popup know we are alive on this page.
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-    if (!msg || msg.type !== 'AISCROLL_PING') {
-      sendResponse({ ok: false });
-      return;
-    }
+    if (!msg || msg.type !== 'AISCROLL_PING') return;
     const platform = AIScrollPlatforms.detect();
     sendResponse({ ok: true, platform: platform ? { id: platform.id, name: platform.name } : null });
   });
