@@ -23,6 +23,24 @@ let tabId = null;
 let conversation = null;
 let tabUrl = '';
 
+const CONTENT_FILES = ['content/platforms.js', 'content/extractor.js', 'content/content.js'];
+
+/* Content scripts only inject at page load, so tabs opened before the
+ * extension was installed have no listener. Inject on demand (same isolated
+ * world; the __AIScrollInjected guard makes re-injection a no-op). */
+async function ensureContentScript(id) {
+  try {
+    await chrome.scripting.executeScript({
+      target: { tabId: id },
+      files: CONTENT_FILES,
+      world: 'ISOLATED'
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function setStatus(text, kind) {
   els.status.textContent = text;
   els.status.className = 'status' + (kind ? ' ' + kind : '');
@@ -43,8 +61,12 @@ async function pingTab() {
 }
 
 async function scanTab() {
-  const res = await chrome.tabs.sendMessage(tabId, { type: 'AISCROLL_SCAN' });
-  return res;
+  try {
+    const res = await chrome.tabs.sendMessage(tabId, { type: 'AISCROLL_SCAN' });
+    return res;
+  } catch (err) {
+    return { ok: false, error: String(err && err.message || err) };
+  }
 }
 
 function renderTurns(conv) {
@@ -73,7 +95,7 @@ function renderTurns(conv) {
 
     const body = document.createElement('div');
     body.className = 'turn-body';
-    for (const block of turn.blocks) {
+    for (const block of turn.blocks || []) {
       if (block.type === 'p') {
         const p = document.createElement('p');
         p.textContent = block.text;
@@ -123,20 +145,28 @@ function updateSelection() {
 
 async function handleScan() {
   setStatus('Scanning…');
-  const res = await scanTab();
+  let res = await scanTab();
   if (!res || !res.ok) {
+    // The tab may predate the extension (no content script): inject and retry.
+    if (await ensureContentScript(tabId)) {
+      await new Promise((r) => setTimeout(r, 150));
+      res = await scanTab();
+    }
+  }
+  const conv = res && res.ok ? res.conversation : null;
+  if (!conv || !Array.isArray(conv.turns)) {
     setStatus(res && res.error ? res.error : 'Could not scan this page.', 'error');
     return;
   }
-  conversation = res.conversation;
+  conversation = conv;
   els.empty.hidden = true;
   els.toolbar.hidden = true;
   els.conversation.hidden = false;
-  els.filename.value = conversation.title;
+  els.filename.value = conv.title || '';
   renderTurns(conversation);
   updateSelection();
   els.btnScan.textContent = 'Rescan';
-  setStatus(`Scanned ${conversation.turns.length} turns from ${conversation.platform.name}.`, 'ok');
+  setStatus(`Scanned ${conversation.turns.length} turns from ${conversation.platform && conversation.platform.name || 'this page'}.`, 'ok');
 }
 
 async function download() {
@@ -170,12 +200,20 @@ els.btnScan.addEventListener('click', handleScan);
 els.btnDownload.addEventListener('click', download);
 els.btnZip.addEventListener('click', downloadZip);
 
+// Surface unexpected errors in the status bar instead of failing silently.
+window.addEventListener('unhandledrejection', (e) => {
+  setStatus('Error: ' + String(e.reason && e.reason.message || e.reason), 'error');
+});
+
 (async function init() {
   const tab = await activeTab();
   if (!tab) return;
   tabId = tab.id;
   tabUrl = tab.url || '';
-  const res = await pingTab();
+  let res = await pingTab();
+  if (!(res && res.ok) && (await ensureContentScript(tabId))) {
+    res = await pingTab();
+  }
   if (res && res.ok && res.platform) {
     els.platform.textContent = res.platform.name;
     els.toolbar.hidden = false;
