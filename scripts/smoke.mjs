@@ -195,11 +195,38 @@ async function runOnce(run) {
   }
   assert(loaded, 'popup page rendered');
 
-  console.log('checking background service worker (soft)...');
-  const workerTarget = await browser
-    .waitForTarget((t) => t.type() === 'service_worker', { timeout: 3000 })
+  console.log('checking background service worker...');
+  const swReg = await popup
+    .evaluate(async () => {
+      const reg = await navigator.serviceWorker.getRegistration();
+      return reg ? { scope: reg.scope, active: !!reg.active } : null;
+    })
     .catch(() => null);
-  console.log((workerTarget ? '  ok  ' : '  info') + ' service worker ' + (workerTarget ? 'registered' : 'not surfaced in headless (non-fatal)'));
+  assert(!!swReg && swReg.active, `service worker registered and active (scope: ${swReg && swReg.scope})`);
+
+  const dlProbe = await popup
+    .evaluate(async () => {
+      const conv = {
+        platform: { id: 'probe', name: 'Probe' },
+        title: 'probe',
+        url: 'x',
+        exportedAt: 'y',
+        turns: [{ role: 'user', blocks: [{ type: 'p', text: 'hello' }] }]
+      };
+      const single = await chrome.runtime.sendMessage({
+        type: 'AISCROLL_DOWNLOAD_SINGLE',
+        item: { name: 'probe', format: 'txt', conversation: conv }
+      });
+      const batch = await chrome.runtime.sendMessage({
+        type: 'AISCROLL_DOWNLOAD_BATCH',
+        items: [{ name: 'probe-1', format: 'txt', conversation: conv }],
+        folder: 'probe'
+      });
+      return { single, batch };
+    })
+    .catch((e) => ({ error: String(e && e.message || e) }));
+  assert(!!dlProbe && dlProbe.single && dlProbe.single.ok, `SW download (single) ok: ${JSON.stringify(dlProbe.single)}`);
+  assert(!!dlProbe && dlProbe.batch && dlProbe.batch.ok && dlProbe.batch.count === 1, `SW download (zip batch) ok: ${JSON.stringify(dlProbe.batch)}`);
 
   const platform = await popup.$eval('#platform-label', (el) => el.textContent).catch(() => 'n/a');
   assert(platform === 'ChatGPT', `popup detected platform: "${platform}"`);
